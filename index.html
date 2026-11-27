@@ -6,9 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Soru Defteri">
+<meta name="apple-mobile-web-app-title" content="Gorgonzola">
 <meta name="theme-color" content="#000000">
-<title>Soru Defteri</title>
+<link rel="apple-touch-icon" href="simge.png">
+<link rel="icon" type="image/png" href="simge.png">
+<title>Gorgonzola</title>
 <style>
 :root{
   --bg:#000; --kart:#0f1012; --kart2:#16171a; --kart3:#1e1f23; --cizgi:#1f2024; --cizgi2:#2a2b30;
@@ -331,7 +333,7 @@ textarea:focus,input.yazi:focus{outline:none;border-color:var(--ana)}
 </style>
 </head>
 <body>
-<header><button id="geri" hidden aria-label="Geri">‹</button><h1 id="baslik">Soru Defteri</h1><button id="arti" hidden aria-label="Ekle"></button></header>
+<header><button id="geri" hidden aria-label="Geri">‹</button><h1 id="baslik">Gorgonzola</h1><button id="arti" hidden aria-label="Ekle"></button></header>
 <main id="icerik"></main>
 <div id="alt"></div>
 <nav id="sekmeler" aria-label="Bölümler"></nav>
@@ -887,7 +889,7 @@ async function anaSayfa(){
     </div>`;
   }
 
-  ekran('Soru Defteri', `
+  ekran('Gorgonzola', `
     <p class="selam">${selam()}</p>
     ${hero}
     <div class="istatlar">
@@ -1197,7 +1199,7 @@ async function ayarlar(){
       <div class="grup-satir"><p><b style="color:var(--yazi)">Tekrar aralığı:</b> Bildiğin soru 1, 3, 7, 14, 30 ve 60 gün sonra tekrar gelir.</p></div>
     </div>
     <h2>Hakkında</h2>
-    <div class="grup"><div class="grup-satir"><span>Soru Defteri</span><b>Sürüm ${UYGULAMA_SURUMU}</b></div></div>`, '', true);
+    <div class="grup"><div class="grup-satir"><span>Gorgonzola</span><b>Sürüm ${UYGULAMA_SURUMU}</b></div></div>`, '', true);
 }
 
 // ================= Kırpma ekranı (sürüm 1.8) =================
@@ -1562,7 +1564,7 @@ function tekrarBitir(){ oturum = null; geri(); }
 //  - IndexedDB: yalnızca 'readonly' işlem (count, getAll, get); sürüm yükseltme yok, yeni bağlantı açılmaz
 //  - localStorage: yalnızca okuma (key, getItem)
 // Geri yükleme bu sürümde YOKTUR.
-var UYGULAMA_SURUMU = '1.9';
+var UYGULAMA_SURUMU = '1.9.2';
 const JSON_ANAHTARLAR = ['sd_dersler_v2', 'sd_tamam', 'sd_gunluk', 'sd_dersler'];
 const BILINEN_ANAHTAR = {
   sd_dersler_v2: 'Ders ve konu listesi', sd_tamam: 'Tamamlanan konular', sd_gunluk: 'Günlük tekrar sayıları',
@@ -1792,7 +1794,7 @@ async function yedekOlustur(ilerle){
             cozumGorseli: kayitlar.filter(s => s.cozumImg instanceof Blob).length,
             gorselDosyasi: gorselListe.length, localStorageAnahtari: Object.keys(ls).length }
   };
-  const beniOku = `Soru Defteri güvenlik kopyası\n\nOluşturma: ${manifest.olusturma}\nUygulama sürümü: ${UYGULAMA_SURUMU}\n\n` +
+  const beniOku = `Gorgonzola güvenlik kopyası\n\nOluşturma: ${manifest.olusturma}\nUygulama sürümü: ${UYGULAMA_SURUMU}\n\n` +
     `manifest.json : bütün kayıtlar, ders/konu listesi, ayarlar ve görsellerin SHA-256 parmak izleri\n` +
     `gorseller/     : soru ve çözüm görselleri (JPEG)\n\nSoru: ${manifest.ozet.soru} · Soru görseli: ${manifest.ozet.soruGorseli} · Çözüm görseli: ${manifest.ozet.cozumGorseli}\n` +
     `Bu dosya bir ZIP arşividir; uzantısı .zip yapılırsa bilgisayarda açılabilir.\n`;
@@ -2063,13 +2065,13 @@ async function yedekCoz(buf, ilerle){
   const dosyaSha = await sha256(buf);
   const ham = await zipAc(buf);
   const adaylar = [...ham.keys()].filter(k => !k.startsWith('__MACOSX/') && (k === 'manifest.json' || k.endsWith('/manifest.json'))).sort((a, b) => a.length - b.length);
-  if (!adaylar.length) throw new Error('manifest.json bulunamadı; bu bir Soru Defteri yedeği değil.');
+  if (!adaylar.length) throw new Error('manifest.json bulunamadı; bu bir Gorgonzola yedeği değil.');
   const on = adaylar[0].slice(0, -'manifest.json'.length);
   const dosyalar = new Map();
   for (const [k, v] of ham) if (k.startsWith(on) && !k.startsWith('__MACOSX/')) dosyalar.set(k.slice(on.length), v);
   let m;
   try { m = JSON.parse(new TextDecoder().decode(dosyalar.get('manifest.json'))); } catch { throw new Error('manifest.json okunamıyor.'); }
-  if (!m || m.bicim !== 'sdyedek') throw new Error('Bu dosya bir Soru Defteri yedeği değil.');
+  if (!m || m.bicim !== 'sdyedek') throw new Error('Bu dosya bir Gorgonzola yedeği değil.');
   if (typeof m.bicimSurumu !== 'number' || m.bicimSurumu < 1) throw new Error('Yedek biçim sürümü okunamıyor.');
   if (m.bicimSurumu > 1) throw new Error(`Bu yedek daha yeni bir uygulama sürümüyle alınmış (biçim ${m.bicimSurumu}). Önce uygulamayı güncelle.`);
   if (!Array.isArray(m.sorular) || !Array.isArray(m.gorseller) || !m.localStorage || typeof m.localStorage !== 'object' || Array.isArray(m.localStorage)) throw new Error('manifest.json gerekli alanları içermiyor.');
@@ -2408,7 +2410,7 @@ function gyOnizleme(){
       <button class="mod ${gy.mod === 'birlestir' ? 'secili' : ''}" onclick="gyMod('birlestir')"><b>Birleştir <span class="onerilen">Önerilen</span></b>
         <small>Bu cihazdaki veriler korunur. ${pb.rapor.eklenecek} soru eklenecek, ${pb.rapor.ayni} soru zaten var${pb.rapor.cakisan.length ? `, ${pb.rapor.cakisan.length} soru farklı içerikli (cihazdaki hâli korunacak)` : ''}. Dersler, konular ve tamamlanan konular birleştirilir.</small></button>
       <button class="mod ${gy.mod === 'degistir' ? 'secili' : ''}" onclick="gyMod('degistir')"><b>Tamamen değiştir</b>
-        <small>Bu cihazdaki ${pd.rapor.silinecek} soru ve Soru Defteri ayarları silinir, yerine yedekteki ${pd.rapor.yazilacak} soru yazılır.</small></button>
+        <small>Bu cihazdaki ${pd.rapor.silinecek} soru ve Gorgonzola ayarları silinir, yerine yedekteki ${pd.rapor.yazilacak} soru yazılır.</small></button>
     </div>
     ${gy.mod === 'birlestir' && pb.rapor.cakisan.length ? `<div class="kart-kutu" style="margin-top:12px"><b style="font-size:14px">Cihazdaki hâli korunacak sorular</b><ul class="kontroller" style="margin-top:6px">${pb.rapor.cakisan.map(x => `<li><span class="isaret bilgi-i">i</span><div>${esc(x.yer)}<small>${esc(x.id)}</small></div></li>`).join('')}</ul></div>` : ''}
     <p class="ipucu sol">${esc(gy.planlar[gy.mod].gunlukNot)} Başka projelere ait veriler değiştirilmez.</p>`}`;
@@ -2442,7 +2444,7 @@ async function gyGuvenlik(){
     const k2 = [
       { ad: 'Bağımsız okuyucu kopyayı hatasız açtı', ok: !kc.hatalar.length, detay: kc.hatalar.join('; ') },
       { ad: `Kopyadaki ${kIz.sayi} soru ve görseli cihazdakilerle birebir aynı`, ok: kIz.toplam === sIz.toplam },
-      { ad: 'Kopyadaki Soru Defteri ayarları cihazdakilerle aynı', ok: appEsit },
+      { ad: 'Kopyadaki Gorgonzola ayarları cihazdakilerle aynı', ok: appEsit },
       { ad: 'Geri yükleme planı hazırlandıktan sonra cihazdaki veriler değişmedi', ok: sIz.toplam === gy.cIz.toplam && Object.entries(gy.planlar[gy.mod].lsOnceki).every(([k, v]) => (simdi.ls[k] ?? null) === v) }
     ];
     bar(100, 'Doğrulama tamamlandı');
