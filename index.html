@@ -268,6 +268,35 @@ textarea:focus,input.yazi:focus{outline:none;border-color:var(--ana)}
 .grup-satir p{margin:0;color:var(--soluk);font-size:14px}
 .yesil-yazi{color:var(--yesil) !important}
 
+/* Kırpma ekranı */
+.kirp-perde{position:fixed;inset:0;z-index:80;background:#000;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none}
+.kirp-ust{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;color:var(--yazi)}
+.kirp-ust b{font-size:16px}
+.kirp-yazi{width:auto;margin:0;padding:10px 12px;background:none;color:var(--yazi);font-size:16px}
+.kirp-ana{color:var(--ana-acik);font-weight:700}
+.kirp-sahne{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.kirp-tuval{position:relative;line-height:0}
+.kirp-tuval canvas{display:block}
+.kirp-kutu{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.62);cursor:move;touch-action:none;
+  background-image:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)),linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)),linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)),linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35));
+  background-size:1px 100%,1px 100%,100% 1px,100% 1px;background-position:33.33% 0,66.66% 0,0 33.33%,0 66.66%;background-repeat:no-repeat}
+.kirp-kutu:not(.aktif){background-image:none}
+.kc{position:absolute;width:44px;height:44px;touch-action:none;z-index:1}
+.kc::after{content:'';position:absolute;border:0 solid #fff}
+.kc-nw{left:-22px;top:-22px;cursor:nwse-resize}.kc-nw::after{left:19px;top:19px;width:20px;height:20px;border-left-width:4px;border-top-width:4px}
+.kc-ne{right:-22px;top:-22px;cursor:nesw-resize}.kc-ne::after{right:19px;top:19px;width:20px;height:20px;border-right-width:4px;border-top-width:4px}
+.kc-sw{left:-22px;bottom:-22px;cursor:nesw-resize}.kc-sw::after{left:19px;bottom:19px;width:20px;height:20px;border-left-width:4px;border-bottom-width:4px}
+.kc-se{right:-22px;bottom:-22px;cursor:nwse-resize}.kc-se::after{right:19px;bottom:19px;width:20px;height:20px;border-right-width:4px;border-bottom-width:4px}
+.kc-n,.kc-s{left:22px;right:22px;width:auto;cursor:ns-resize}.kc-n{top:-22px}.kc-s{bottom:-22px}
+.kc-e,.kc-w{top:22px;bottom:22px;height:auto;cursor:ew-resize}.kc-e{right:-22px}.kc-w{left:-22px}
+.kc-n::after,.kc-s::after{left:50%;top:20px;width:28px;height:4px;margin-left:-14px;background:#fff;border-radius:2px}
+.kc-e::after,.kc-w::after{top:50%;left:20px;height:28px;width:4px;margin-top:-14px;background:#fff;border-radius:2px}
+.kirp-alt{display:flex;justify-content:center;gap:28px;padding:10px 16px 4px}
+.kirp-alt button{width:auto;margin:0;padding:8px 14px;background:none;color:var(--yazi);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px}
+.kirp-alt svg{width:24px;height:24px}
+.kirp-ipucu{color:var(--soluk);font-size:12.5px;text-align:center;margin:0;padding:4px 16px calc(12px + env(safe-area-inset-bottom))}
+.kirp-tekrar{margin-top:6px;padding:6px;font-size:14px}
+
 /* Geri yükleme */
 .kars{display:grid;grid-template-columns:1fr 74px 84px;gap:8px;padding:8px 0;border-top:1px solid var(--cizgi);font-size:14px;align-items:center}
 .kars b{text-align:right;font-variant-numeric:tabular-nums}
@@ -1158,6 +1187,119 @@ async function ayarlar(){
     <div class="grup"><div class="grup-satir"><span>Soru Defteri</span><b>Sürüm ${UYGULAMA_SURUMU}</b></div></div>`, '', true);
 }
 
+// ================= Kırpma ekranı (sürüm 1.8) =================
+// Seçilen fotoğraf önce bu ekranda açılır; kullanıcı sorunun etrafını seçer, gerekirse döndürür.
+// Sonuç bir görsel dosyası olarak döner ve her zamanki gibi kucult() ile küçültülür.
+// Veritabanına ve yedekleme koduna dokunmaz. Vazgeç'e basılırsa null döner.
+function kirp(dosya, baslikYazi){
+  return new Promise(async coz => {
+    let img;
+    try {
+      img = await new Promise((ok, hata) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => hata(new Error('açılamadı')); i.src = URL.createObjectURL(dosya); });
+    } catch { alert('Bu fotoğraf açılamadı. Başka bir fotoğraf dene.'); coz(null); return; }
+    // Çalışma kopyası: en uzun kenar 2400 px (kaydedilen görsel zaten 1600 px'e küçültülüyor)
+    const MAX = 2400;
+    let kaynak = document.createElement('canvas');
+    {
+      const o = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+      kaynak.width = Math.max(1, Math.round(img.naturalWidth * o)); kaynak.height = Math.max(1, Math.round(img.naturalHeight * o));
+      kaynak.getContext('2d').drawImage(img, 0, 0, kaynak.width, kaynak.height);
+      URL.revokeObjectURL(img.src);
+    }
+    const p = document.createElement('div');
+    p.className = 'kirp-perde';
+    p.innerHTML = `
+      <div class="kirp-ust"><button class="kirp-yazi" data-e="vazgec">Vazgeç</button><b>${esc(baslikYazi || 'Kırp')}</b><button class="kirp-yazi kirp-ana" data-e="kullan">Kullan</button></div>
+      <div class="kirp-sahne"><div class="kirp-tuval"><div class="kirp-kutu">
+        ${['nw','ne','sw','se','n','s','e','w'].map(k => `<i class="kc kc-${k}" data-k="${k}"></i>`).join('')}
+      </div></div></div>
+      <div class="kirp-alt">
+        <button data-e="dondur">${ui('tekrar')}<span>Döndür</span></button>
+        <button data-e="tamami"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Tamamı</span></button>
+      </div>
+      <p class="kirp-ipucu">Köşeleri ve kenarları sürükleyerek sorunun etrafını seç</p>`;
+    document.body.appendChild(p);
+    const tuval = p.querySelector('.kirp-tuval'), kutu = p.querySelector('.kirp-kutu'), sahne = p.querySelector('.kirp-sahne');
+    tuval.prepend(kaynak);
+    // Arkadaki sayfanın kaymasını ve "kaydırarak geri" hareketini engelle
+    p.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    p.addEventListener('touchmove', e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+
+    let olcek = 1, r = null;
+    const kenar = () => ({ x: kaynak.width * 0.06, y: kaynak.height * 0.06, w: kaynak.width * 0.88, h: kaynak.height * 0.88 });
+    function yerlestir(){
+      const b = sahne.getBoundingClientRect();
+      olcek = Math.min((b.width - 40) / kaynak.width, (b.height - 40) / kaynak.height);
+      kaynak.style.width = kaynak.width * olcek + 'px'; kaynak.style.height = kaynak.height * olcek + 'px';
+      ciz();
+    }
+    function ciz(){
+      kutu.style.left = r.x * olcek + 'px'; kutu.style.top = r.y * olcek + 'px';
+      kutu.style.width = r.w * olcek + 'px'; kutu.style.height = r.h * olcek + 'px';
+    }
+    r = kenar(); yerlestir();
+    const boyut = () => yerlestir();
+    window.addEventListener('resize', boyut);
+
+    // Sürükleme: kutunun içi taşır, köşe/kenar tutamakları boyutlandırır
+    const sinir = (v, a, b) => Math.min(Math.max(v, a), b);
+    let surukleme = null;
+    kutu.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const mod = (e.target.dataset && e.target.dataset.k) || 'tasi';
+      surukleme = { mod, sx: e.clientX, sy: e.clientY, r0: { ...r }, id: e.pointerId };
+      try { kutu.setPointerCapture(e.pointerId); } catch {}
+      kutu.classList.add('aktif');
+    });
+    kutu.addEventListener('pointermove', e => {
+      if (!surukleme || e.pointerId !== surukleme.id) return;
+      const dx = (e.clientX - surukleme.sx) / olcek, dy = (e.clientY - surukleme.sy) / olcek;
+      const W = kaynak.width, H = kaynak.height, min = 56 / olcek, m = surukleme.mod;
+      let { x, y, w, h } = surukleme.r0;
+      if (m === 'tasi') { x = sinir(x + dx, 0, W - w); y = sinir(y + dy, 0, H - h); }
+      else {
+        if (m.includes('w')) { const nx = sinir(x + dx, 0, x + w - min); w += x - nx; x = nx; }
+        if (m.includes('e')) w = sinir(w + dx, min, W - x);
+        if (m.includes('n')) { const ny = sinir(y + dy, 0, y + h - min); h += y - ny; y = ny; }
+        if (m.includes('s')) h = sinir(h + dy, min, H - y);
+      }
+      r = { x, y, w, h }; ciz();
+    });
+    const birak = e => { if (surukleme && e.pointerId === surukleme.id) { surukleme = null; kutu.classList.remove('aktif'); } };
+    kutu.addEventListener('pointerup', birak); kutu.addEventListener('pointercancel', birak);
+
+    function dondur(){
+      const c = document.createElement('canvas');
+      c.width = kaynak.height; c.height = kaynak.width;
+      const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(kaynak, 0, 0);
+      // seçim kutusu da saat yönünde 90° döner
+      r = { x: kaynak.height - (r.y + r.h), y: r.x, w: r.h, h: r.w };
+      kaynak.replaceWith(c); kaynak.width = kaynak.height = 0; kaynak = c;
+      yerlestir();
+    }
+    function kapat(sonuc){
+      window.removeEventListener('resize', boyut);
+      p.remove(); kaynak.width = kaynak.height = 0;
+      coz(sonuc);
+    }
+    p.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const ne = b.dataset.e;
+      if (ne === 'vazgec') kapat(null);
+      else if (ne === 'dondur') dondur();
+      else if (ne === 'tamami') { r = { x: 0, y: 0, w: kaynak.width, h: kaynak.height }; ciz(); }
+      else if (ne === 'kullan') {
+        b.disabled = true;
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(r.w)); c.height = Math.max(1, Math.round(r.h));
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(kaynak, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+        c.toBlob(bl => { c.width = c.height = 0; if (bl) kapat(bl); else { b.disabled = false; alert('Kırpılamadı, tekrar dene.'); } }, 'image/jpeg', 0.95);
+      }
+    });
+  });
+}
+
 // ================= Soru ekleme =================
 function soruEkle(k, i, j){
   const d = dersler()[k][i], konu = d.konular[j];
@@ -1165,9 +1307,11 @@ function soruEkle(k, i, j){
   ekran('Soru ekle', `
     ${yol(k, d.ad, konu)}
     <label class="foto" id="soruAlan"><input type="file" accept="image/*" id="soruDosya" class="gizli"><span><span class="simge">${ui('kamera')}</span><b style="color:var(--yazi)">Sorunun fotoğrafını ekle</b><br><small>kamera ya da galeri</small></span></label>
+    <button class="ince kirp-tekrar" id="soruKirp" hidden>Yeniden kırp</button>
     <label class="etiket" for="cozumMetin">Çözüm</label>
     <textarea id="cozumMetin" rows="4" placeholder="İsteğe bağlı: çözümü ya da püf noktasını yaz"></textarea>
     <label class="foto kucuk" id="cozumAlan"><input type="file" accept="image/*" id="cozumDosya" class="gizli"><span>📷 Çözümün fotoğrafı (isteğe bağlı)</span></label>
+    <button class="ince kirp-tekrar" id="cozumKirp" hidden>Yeniden kırp</button>
     <label class="etiket" for="not">Not</label>
     <input class="yazi" id="not" placeholder="Örn: tuzak şık var, formülü unutma">`,
     `<button class="ana" id="kaydetBtn">Kaydet</button>`);
@@ -1177,8 +1321,19 @@ function soruEkle(k, i, j){
     a.querySelector('span').innerHTML = `<img src="${url(blob)}" alt="">`;
     a.classList.add('dolu');
   };
-  $('#soruDosya').onchange = async e => { const f = e.target.files[0]; if (f) { soru = await kucult(f); onizle('#soruAlan', soru); } };
-  $('#cozumDosya').onchange = async e => { const f = e.target.files[0]; if (f) { cozum = await kucult(f); onizle('#cozumAlan', cozum); } };
+  const asil = {};   // kırpılmamış asıl fotoğraflar (yeniden kırpmak için)
+  const sec = async (tur, f) => {
+    const kirpik = await kirp(f, tur === 'soru' ? 'Soruyu kırp' : 'Çözümü kırp');
+    if (!kirpik) return;                                   // vazgeçildi: önceki seçim aynen kalır
+    const b = await kucult(kirpik);
+    asil[tur] = f;
+    if (tur === 'soru') { soru = b; onizle('#soruAlan', b); } else { cozum = b; onizle('#cozumAlan', b); }
+    $('#' + tur + 'Kirp').hidden = false;
+  };
+  $('#soruDosya').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) sec('soru', f); };
+  $('#cozumDosya').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) sec('cozum', f); };
+  $('#soruKirp').onclick = () => asil.soru && sec('soru', asil.soru);
+  $('#cozumKirp').onclick = () => asil.cozum && sec('cozum', asil.cozum);
 
   $('#kaydetBtn').onclick = async e => {
     if (!soru) { alert('Önce sorunun fotoğrafını ekle.'); return; }
@@ -1394,7 +1549,7 @@ function tekrarBitir(){ oturum = null; geri(); }
 //  - IndexedDB: yalnızca 'readonly' işlem (count, getAll, get); sürüm yükseltme yok, yeni bağlantı açılmaz
 //  - localStorage: yalnızca okuma (key, getItem)
 // Geri yükleme bu sürümde YOKTUR.
-var UYGULAMA_SURUMU = '1.7';
+var UYGULAMA_SURUMU = '1.8';
 const JSON_ANAHTARLAR = ['sd_dersler_v2', 'sd_tamam', 'sd_gunluk', 'sd_dersler'];
 const BILINEN_ANAHTAR = {
   sd_dersler_v2: 'Ders ve konu listesi', sd_tamam: 'Tamamlanan konular', sd_gunluk: 'Günlük tekrar sayıları',
