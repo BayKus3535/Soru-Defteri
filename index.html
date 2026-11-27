@@ -1157,10 +1157,22 @@ async function istatistik(){
     <p class="ipucu sol">Günlük tekrar sayıları bu sürümden itibaren kaydediliyor.</p>`, '', true);
 }
 
+async function cevrimdisiDurum(){
+  try {
+    if (!('serviceWorker' in navigator)) return 'Desteklenmiyor';
+    const kayit = await navigator.serviceWorker.getRegistration();
+    if (!kayit || !kayit.active) return 'Hazırlanıyor';
+    const anahtarlar = await caches.keys();
+    for (const a of anahtarlar.filter(a => a.startsWith('soru-defteri-'))) if (await (await caches.open(a)).match(new URL('index.html', kayit.scope).href)) return 'Hazır';
+    return 'Hazırlanıyor';
+  } catch { return 'Bilinmiyor'; }
+}
+
 // ================= Ayarlar =================
 async function ayarlar(){
   const sorular = await hepsi();
   let alan = 'Hesaplanamadı', kalici = false;
+  const cevrimdisi = await cevrimdisiDurum();
   try { const e = await navigator.storage.estimate(); alan = (e.usage / 1048576).toFixed(1) + ' MB'; } catch {}
   try { kalici = await navigator.storage.persisted(); } catch {}
   const cozumlu = sorular.filter(s => s.cozumImg || s.cozumMetin).length;
@@ -1173,6 +1185,7 @@ async function ayarlar(){
       <div class="grup-satir"><span>Çözümü olan soru</span><b>${cozumlu}</b></div>
       <div class="grup-satir"><span>Kullanılan alan</span><b>${alan}</b></div>
       <div class="grup-satir"><span>Kalıcı depolama</span><b class="${kalici ? 'yesil-yazi' : ''}">${kalici ? 'Açık' : 'Kapalı'}</b></div>
+      <div class="grup-satir"><span>İnternetsiz açılma</span><b class="${cevrimdisi === 'Hazır' ? 'yesil-yazi' : ''}">${cevrimdisi}</b></div>
     </div>
     <p class="ipucu sol">Sorular yalnızca bu cihazda saklanır. Uygulamayı her zaman ana ekrandaki simgeden aç; Safari'de açılan sürümün hafızası ayrıdır.</p>
     <h2>Kullanım ipuçları</h2>
@@ -1549,7 +1562,7 @@ function tekrarBitir(){ oturum = null; geri(); }
 //  - IndexedDB: yalnızca 'readonly' işlem (count, getAll, get); sürüm yükseltme yok, yeni bağlantı açılmaz
 //  - localStorage: yalnızca okuma (key, getItem)
 // Geri yükleme bu sürümde YOKTUR.
-var UYGULAMA_SURUMU = '1.8';
+var UYGULAMA_SURUMU = '1.9';
 const JSON_ANAHTARLAR = ['sd_dersler_v2', 'sd_tamam', 'sd_gunluk', 'sd_dersler'];
 const BILINEN_ANAHTAR = {
   sd_dersler_v2: 'Ders ve konu listesi', sd_tamam: 'Tamamlanan konular', sd_gunluk: 'Günlük tekrar sayıları',
@@ -2646,6 +2659,10 @@ async function kurtarmaCalistir(kaynak, id){
 
 // ================= Başlat =================
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+// İnternetsiz açılma: sw.js uygulamanın sayfasını telefonda saklar (verilere dokunmaz). sw.js yoksa sessizce atlanır.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
 // Önce yarıda kalmış geri yükleme kontrol edilir; varsa onarım adımı ve normal ekranlar çalışmaz
 dbAc().then(kurtarmaKontrol).then(devam => { if (devam) return duzenle().then(() => sekmeAc('ana')); }).catch(err => {
   icerik.innerHTML = `<p class="bos">Uygulama açılamadı: ${esc(err && err.message || err)}</p>`;
